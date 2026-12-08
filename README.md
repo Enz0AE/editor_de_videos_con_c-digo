@@ -1,4 +1,4 @@
-# Editor de piezas · Refrigeración Garupá
+# Editor de piezas · reels-flyers-carruseles
 
 Editor básico para reels verticales (1080 × 1920), flyers y carruseles (1080 × 1350). Con él podés:
 
