@@ -48,7 +48,6 @@ select,input[type=number]{min-height:40px;border-radius:10px;border:1px solid va
 .ed-scrub input{width:100%;accent-color:var(--ice);height:28px}
 .ed-marks{position:relative;height:6px}
 .ed-marks i{position:absolute;top:0;width:2px;height:6px;background:var(--orange)}
-.ed-modes{display:flex;gap:6px}
 .ed-layers{border-top:1px solid var(--line);padding:8px 14px 10px;display:flex;flex-direction:column;max-height:28vh;min-height:120px}
 .ed-lhead{display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap}
 .ed-lhead .ed-sp{flex:1}
@@ -149,11 +148,6 @@ textarea.ed-code{width:100%;height:calc(100% - 52px);min-height:320px;resize:non
       <button id="ed-play" aria-label="Reproducir">▶</button>
       <div class="ed-scrub"><div class="ed-marks" id="ed-marks"></div><input id="ed-scrub" type="range" min="0" max="16" step="0.01" value="0" aria-label="Línea de tiempo"></div>
       <span class="ed-time" id="ed-time">0:00.0 / 0:00.0</span>
-      <div class="ed-modes" role="group" aria-label="Modo">
-        <button data-mode="ver" aria-pressed="true">Ver</button>
-        <button data-mode="texto" aria-pressed="false">Editar texto</button>
-        <button data-mode="mover" aria-pressed="false">Mover</button>
-      </div>
     </div>
     <div class="ed-layers">
       <div class="ed-lhead"><b>Capas</b><span class="ed-note" style="margin:0">La primera está adelante y la última atrás. Arrastrá una capa sobre otra para cambiar el orden.</span><span class="ed-sp"></span><button id="ed-lup" title="Traer una capa adelante">Adelante</button><button id="ed-ldown" title="Llevar una capa atrás">Atrás</button></div>
@@ -183,8 +177,8 @@ textarea.ed-code{width:100%;height:calc(100% - 52px);min-height:320px;resize:non
       <h2>Cómo se usa</h2>
       <ol>
         <li><b>Cambiar una foto:</b> arrastrala sobre la imagen del video o sobre su tarjeta en Contenido. También podés tocar "Cambiar".</li>
-        <li><b>Cambiar un texto:</b> escribilo en Contenido, o elegí "Editar texto" y hacé clic sobre el texto en el video.</li>
-        <li><b>Mover algo:</b> elegí "Mover" y arrastrá el texto o la imagen. Se guarda como un desplazamiento.</li>
+        <li><b>Cambiar un texto:</b> hacé doble clic sobre el texto en la vista previa, escribí y apretá Enter o Esc. También podés escribirlo en Contenido.</li>
+        <li><b>Mover algo:</b> arrastrá el texto o la imagen en la vista previa. Se guarda como un desplazamiento.</li>
         <li><b>Código:</b> HTML arma las escenas, CSS les da estilo y Animación define los movimientos con GSAP. Se aplica solo al dejar de escribir.</li>
         <li><b>Exportar MP4:</b> arma el video cuadro por cuadro (1080 × 1920, 30 fps). Funciona en Chrome o Edge de computadora y tarda unos minutos.</li>
         <li><b>Descargar HTML:</b> baja el reel listo para renderizar con HyperFrames.</li>
@@ -210,7 +204,7 @@ textarea.ed-code{width:100%;height:calc(100% - 52px);min-height:320px;resize:non
 {
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const BUILTIN=['instalacion','descongela','flyer-centro-autorizado','flyer-quienes-somos','carrusel-cargar-gas'];let TPLS=[...BUILTIN];let IMPORTS=[];
-const S={id:null,src:null,orig:{},hist:[],fut:[],tl:null,t:0,playing:false,mode:'ver',root:null,live:[],clips:[],slides:[],slide:0,imgTarget:null,dl:undefined};
+const S={id:null,src:null,orig:{},hist:[],fut:[],tl:null,t:0,playing:false,mode:'mover',root:null,live:[],clips:[],slides:[],slide:0,imgTarget:null,dl:undefined};
 const isStatic=()=>S.src&&S.src.kind&&S.src.kind!=='video';
 const KIND_LABEL={video:'Reels',flyer:'Flyers',carrusel:'Carruseles'};
 const XHTML='http://www.w3.org/1999/xhtml';
@@ -297,7 +291,7 @@ function seek(t){
 }
 let last=0;
 function loop(now){if(!S.playing)return;const dt=(now-last)/1000;last=now;let t=S.t+dt;if(t>=S.src.duration){t=S.src.duration;pause()}seek(t);if(S.playing)requestAnimationFrame(loop)}
-function play(){if(isStatic())return;if(S.mode!=='ver')setMode('ver');if(S.t>=S.src.duration-0.01)seek(0);S.playing=true;$('#ed-play').textContent='❚❚';$('#ed-play').setAttribute('aria-label','Pausa');last=performance.now();requestAnimationFrame(loop)}
+function play(){if(isStatic())return;if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();if(S.t>=S.src.duration-0.01)seek(0);S.playing=true;$('#ed-play').textContent='❚❚';$('#ed-play').setAttribute('aria-label','Pausa');last=performance.now();requestAnimationFrame(loop)}
 function pause(){S.playing=false;queueLayers();$('#ed-play').textContent='▶';$('#ed-play').setAttribute('aria-label','Reproducir')}
 
 /* ---------- escala del lienzo ---------- */
@@ -350,22 +344,18 @@ vp.addEventListener('dragleave',e=>{if(!e.relatedTarget||!vp.contains(e.relatedT
 vp.addEventListener('drop',e=>{e.preventDefault();const im=imgAt(e.clientX,e.clientY);clearHov();$('#ed-stage').classList.remove('ed-drop');setHint();if(im)replaceImage(S.live.indexOf(im),e.dataTransfer.files[0]);else toast('Soltala sobre una imagen que se vea en este momento del video')});
 
 /* ---------- modos: ver, editar texto, mover ---------- */
-function setHint(){$('#ed-hint').textContent={ver:'Doble clic en un texto para editarlo · arrastrá una foto sobre una imagen para cambiarla',texto:'Hacé clic en un texto del video y escribí. Enter o Esc para terminar.',mover:'Arrastrá para mover. Esquinas o rueda del mouse: tamaño (tecla 0 lo vuelve a 100 %). Flechas: 1 px; Shift: 10 px.'}[S.mode]}
+function setHint(){$('#ed-hint').textContent=''}
 function setMode(m,silent){
-  S.mode=m;if(m!=='ver')pause();clearHov();
-  $$('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));
+  S.mode=m;if(m==='texto')pause();clearHov();
   const st=$('#ed-stage');st.classList.toggle('ed-texto',m==='texto');st.classList.toggle('ed-mover',m==='mover');
   for(const el of S.live)el.removeAttribute('contenteditable');
-  if(m==='texto')for(const el of textEls())if(el.namespaceURI===XHTML)el.setAttribute('contenteditable','true');
   setHint();if(window.__edBox)window.__edBox();
 }
-$$('[data-mode]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
-$('#ed-mount').addEventListener('focusout',e=>{const el=e.target;if(S.mode!=='texto'||el.getAttribute('contenteditable')!=='true')return;const i=S.live.indexOf(el);if(i>=0)commitText(i,el.innerHTML.replace(/<br>$/,''),true)});
+$('#ed-mount').addEventListener('focusout',e=>{const el=e.target;if(S.mode!=='texto'||el.getAttribute('contenteditable')!=='true')return;const i=S.live.indexOf(el);S.mode='mover';el.removeAttribute('contenteditable');if(i>=0)commitText(i,el.innerHTML.replace(/<br>$/,''),true);setMode('mover')});
 function pickMovable(x,y){const area=S.src.width*S.src.height*.8;return document.elementsFromPoint(x,y).find(el=>S.root.contains(el)&&el!==S.root&&el.namespaceURI===XHTML&&getComputedStyle(el).visibility!=='hidden'&&(()=>{const r=el.getBoundingClientRect();return r.width*r.height/(scale*scale)<area})())}
 function textAt(x,y){const tx=textEls();for(const el of document.elementsFromPoint(x,y)){if(!S.root.contains(el)||getComputedStyle(el).visibility==='hidden')continue;let n=el;while(n&&n!==S.root){if(tx.includes(n)&&n.namespaceURI===XHTML)return n;n=n.parentElement}}return null}
-function editAt(x,y){const el=textAt(x,y);if(!el)return false;if(S.mode!=='texto')setMode('texto');el.focus();const r=document.createRange();r.selectNodeContents(el);const sel=getSelection();sel.removeAllRanges();sel.addRange(r);return true}
-vp.addEventListener('dblclick',e=>{if(S.mode!=='ver')return;e.preventDefault();if(!editAt(e.clientX,e.clientY))toast('No hay un texto editable en ese punto')});
-vp.addEventListener('click',e=>{if(S.mode!=='texto')return;if(e.target.closest('[contenteditable=true]'))return;editAt(e.clientX,e.clientY)});
+function editAt(x,y){const el=textAt(x,y);if(!el)return false;if(S.mode!=='texto')setMode('texto');el.setAttribute('contenteditable','true');el.focus();const r=document.createRange();r.selectNodeContents(el);const sel=getSelection();sel.removeAllRanges();sel.addRange(r);return true}
+vp.addEventListener('dblclick',e=>{if(S.mode!=='mover')return;e.preventDefault();if(!editAt(e.clientX,e.clientY))toast('No hay un texto editable en ese punto')});
 let drag=null;
 vp.addEventListener('pointermove',e=>{if(S.mode!=='mover')return;if(drag){const dx=(e.clientX-drag.x)/scale,dy=(e.clientY-drag.y)/scale;drag.el.style.translate=Math.round(drag.tx+dx)+'px '+Math.round(drag.ty+dy)+'px';updateBox();return}clearHov();const el=pickMovable(e.clientX,e.clientY);if(el)el.classList.add('ed-hov')});
 vp.addEventListener('pointerdown',e=>{if(S.mode!=='mover')return;const sel=S.live[S.sel];let el=null;
@@ -445,7 +435,7 @@ function nudge(dx,dy){const el=S.live[S.sel];if(!el)return;const p=(el.style.tra
 /* ---------- barra: duplicar, copiar, pegar, eliminar ---------- */
 S.clip=null;try{const v=localStorage.getItem('editor-reels-clip');if(v)S.clip=JSON.parse(v)}catch(e){}
 function updTools(){const has=S.sel>=0&&!!S.live[S.sel];['#ed-tdup','#ed-tcopy','#ed-tdel'].forEach(q=>$(q).disabled=!has);$('#ed-tpaste').disabled=!S.clip}
-const needSel=()=>{if(S.sel>=0&&S.live[S.sel])return true;toast('Elegí una capa primero: tocála en Capas o en la vista previa con Mover.');return false};
+const needSel=()=>{if(S.sel>=0&&S.live[S.sel])return true;toast('Elegí una capa primero: tocala en Capas o en la vista previa.');return false};
 function offsetCopy(el,n){const p=(el.style.translate||'0px 0px').split(' ').map(parseFloat);el.style.translate=Math.round((p[0]||0)+30*n)+'px '+Math.round((p[1]||0)+30*n)+'px'}
 function selectAfterBuild(c,node){const i=[...c.t.content.querySelectorAll('*')].indexOf(node);S.sel=i;if(S.mode!=='mover')S.mode='mover';afterChange(true)}
 function dupEl(){if(!needSel())return;const c=clean(),ce=c.els[S.sel];if(!ce)return;snap();const cp=ce.cloneNode(true);offsetCopy(cp,1);ce.after(cp);commitClean(c);selectAfterBuild(c,cp);toast('Capa duplicada')}
@@ -533,7 +523,7 @@ $('#expMp4').addEventListener('click',async()=>{
   if(!('VideoEncoder' in window)||!window.Mp4Muxer){toast('Para exportar MP4 usá Chrome o Edge en una computadora.');return}
   if(!isLocal()){const dl=await getDl();if(!dl){toast('Esta vista no permite descargar archivos. Abrí el editor en claude.ai desde una computadora.');return}}
   const s=S.src,W=s.width,H=s.height,fps=30,n=Math.round(s.duration*fps);
-  pause();setMode('ver');clearHov();cancel=false;ov('Exportando MP4','Preparando fuentes e imágenes…',0);
+  pause();setMode('mover');clearHov();cancel=false;ov('Exportando MP4','Preparando fuentes e imágenes…',0);
   let enc=null,encErr=null;
   try{
     let codec=null;for(const c of ['avc1.640028','avc1.4d0028','avc1.640033']){const r=await VideoEncoder.isConfigSupported({codec:c,width:W,height:H,bitrate:8e6,framerate:fps});if(r.supported){codec=c;break}}
@@ -586,7 +576,7 @@ function makeZip(files){
 async function exportPng(){
   if(!isLocal()){const dl=await getDl();if(!dl){toast('Esta vista no permite descargar archivos. Abrí el editor en claude.ai desde una computadora.');return}}
   const s=S.src,W=s.width,H=s.height,keep=S.slide,list=S.slides.length?S.slides.map((_,i)=>i):[0];
-  setMode('ver');clearHov();ov('Exportando PNG','Preparando fuentes e imágenes…',0);
+  setMode('mover');clearHov();ov('Exportando PNG','Preparando fuentes e imágenes…',0);
   try{
     const fonts=await fontCss(),css=await inlineCss(s.css);
     for(const im of S.root.querySelectorAll('img'))im.src=await asData(im.getAttribute('src'));

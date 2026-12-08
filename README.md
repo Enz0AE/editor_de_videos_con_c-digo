@@ -58,7 +58,7 @@ Después abrí `http://localhost:8080` en Chrome o Edge.
 2. **Cambiá una foto.** Arrastrala sobre la imagen del video, o sobre su tarjeta en la pestaña *Contenido*. También podés tocar *Cambiar*. Las fotos se achican a 1600 px.
 3. **Cambiá un texto.** Hacé doble clic sobre el texto en el video, escribí y apretá Enter o Esc. También se puede escribir en la pestaña *Contenido*.
    - Lo que está en celeste es el resaltado de color. Si borrás todo el título, se pierde el resaltado.
-4. **Mové algo.** Elegí *Mover* y arrastrá el texto o la imagen.
+4. **Mové algo.** Arrastrá el texto o la imagen en la vista previa.
 5. **Editá el código.** Las pestañas *HTML*, *CSS* y *Animación* se aplican solas al dejar de escribir.
    - Cada bloque con `data-start` y `data-duration` aparece solo en ese tramo, en segundos.
    - En *Animación* usás `tl`, que es la línea de tiempo de GSAP, y `root`, que es el contenedor del reel.
@@ -74,7 +74,7 @@ Después abrí `http://localhost:8080` en Chrome o Edge.
 Debajo de la vista previa está el panel *Capas*, con los textos, imágenes, logo y formas que se ven en ese momento (en un reel, los de ese segundo; en un carrusel, los de esa diapositiva).
 
 - La primera capa está adelante y la última, atrás.
-- **Elegir:** tocá una capa. El editor pasa a *Mover* y la marca en celeste. También podés tocar el elemento en el video.
+- **Elegir:** tocá una capa en la lista o el elemento en la vista previa. Queda marcado en celeste.
 - **Mover:** arrastrala en el video, aunque otra capa la tape. Con las flechas del teclado se mueve de a 1 px, con Shift + flechas de a 10 px. Esc la deselecciona.
 - **Tamaño (zoom):** con una capa elegida aparecen cuatro esquinas blancas. Arrastrá una para agrandarla o achicarla desde el centro. También podés usar la rueda del mouse sobre la vista previa, o las teclas `+` y `-`. La tecla `0` la vuelve al 100 %. Sirve, por ejemplo, para hacer zoom a la foto de fondo. Se guarda como `scale` en el HTML.
 - **Adelante o atrás:** arrastrá una capa sobre otra en la lista, o usá los botones *Adelante* y *Atrás*. Se guarda como `z-index` en el HTML y se puede deshacer.
