@@ -76,6 +76,7 @@ Debajo de la vista previa está el panel *Capas*, con los textos, imágenes, log
 - La primera capa está adelante y la última, atrás.
 - **Elegir:** tocá una capa en la lista o el elemento en la vista previa. Queda marcado en celeste.
 - **Mover:** arrastrala en el video, aunque otra capa la tape. Con las flechas del teclado se mueve de a 1 px, con Shift + flechas de a 10 px. Esc la deselecciona.
+- **Guías de centro:** mientras arrastrás, aparece una línea rosa vertical cuando el elemento queda centrado a lo ancho, y una horizontal cuando queda centrado a lo alto. Si lo acercás al centro, se acomoda solo.
 - **Tamaño (zoom):** con una capa elegida aparecen cuatro esquinas blancas. Arrastrá una para agrandarla o achicarla desde el centro. También podés usar la rueda del mouse sobre la vista previa, o las teclas `+` y `-`. La tecla `0` la vuelve al 100 %. Sirve, por ejemplo, para hacer zoom a la foto de fondo. Se guarda como `scale` en el HTML.
 - **Adelante o atrás:** arrastrá una capa sobre otra en la lista, o usá los botones *Adelante* y *Atrás*. Se guarda como `z-index` en el HTML y se puede deshacer.
 - **Barra de la izquierda de la vista previa:** con una capa elegida podés:

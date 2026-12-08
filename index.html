@@ -66,6 +66,9 @@ select,input[type=number]{min-height:40px;border-radius:10px;border:1px solid va
 .ed-tools button:hover:not(:disabled){background:#38bdf826;border-color:var(--ice);color:var(--ice)}
 .ed-tools #ed-tdel:hover:not(:disabled){background:#fb718526;border-color:var(--err);color:var(--err)}
 .ed-tools button:disabled{opacity:.35}
+.ed-guide{position:absolute;pointer-events:none;z-index:2;background:#f472b6;box-shadow:0 0 0 1px #08152666}
+.ed-guide[hidden]{display:none}
+.ed-gv{width:2px;margin-left:-1px}.ed-gh{height:2px;margin-top:-1px}
 .ed-sbox{position:absolute;left:0;top:0;pointer-events:none;border:2px solid var(--ice);border-radius:2px;z-index:3}
 .ed-sbox[hidden]{display:none}
 .ed-sbox i{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;background:#fff;border:3px solid var(--ice);border-radius:4px;pointer-events:auto;touch-action:none}
@@ -135,6 +138,7 @@ textarea.ed-code{width:100%;height:calc(100% - 52px);min-height:320px;resize:non
         <button id="ed-tpaste" title="Pegar (Ctrl+V)" aria-label="Pegar"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M9 11h6M9 15h4"/></svg></button>
         <button id="ed-tdel" title="Eliminar (Supr)" aria-label="Eliminar"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
       </div>
+      <div class="ed-guide ed-gv" id="ed-gv" hidden></div><div class="ed-guide ed-gh" id="ed-gh" hidden></div>
       <div class="ed-hint" id="ed-hint"></div>
     </div>
     <div class="ed-tr">
@@ -185,6 +189,7 @@ textarea.ed-code{width:100%;height:calc(100% - 52px);min-height:320px;resize:non
         <li><b>Importar:</b> abre un reel, flyer o carrusel desde un archivo <code>.json</code> del editor o un <code>.html</code>. Queda en el menú, en "Importados". En un HTML, cada diapositiva de carrusel es un bloque con <code>data-slide</code>.</li>
         <li><b>Capas:</b> debajo de la vista previa está la lista de textos, imágenes, logo y formas que se ven en ese momento. La primera está adelante y la última, atrás. Tocá una para elegirla y arrastrala en el video, aunque otra la tape. Cambiá el orden arrastrando las filas o con "Adelante" y "Atrás". Con las flechas del teclado la movés de a 1 px (Shift: 10 px).</li>
         <li><b>Barra de la izquierda:</b> con una capa elegida, <i>Duplicar</i> (Ctrl+D) crea una copia un poco corrida, <i>Copiar</i> (Ctrl+C) la guarda para pegarla en esta u otra pieza, <i>Pegar</i> (Ctrl+V) la pone al lado de la capa elegida o en la escena o diapositiva actual, y <i>Eliminar</i> (Supr) la borra. Todo se puede deshacer.</li>
+        <li><b>Guías de centro:</b> al arrastrar, si el elemento queda centrado a lo ancho aparece una línea rosa vertical, y si queda centrado a lo alto, una horizontal. Cerca del centro se acomoda solo.</li>
         <li><b>Tamaño:</b> con una capa elegida, arrastrá una de las esquinas blancas para agrandarla o achicarla, o usá la rueda del mouse sobre la vista previa (también las teclas + y −). La tecla 0 la vuelve al 100 %. Sirve para hacer zoom a la foto de fondo.</li>
         <li><b>Flyers y carruseles:</b> están en el menú de arriba (1080 × 1350). Se editan igual que un reel. En un carrusel, pasá de diapositiva con ‹ › o las flechas del teclado; "Duplicar" copia la diapositiva actual y "Eliminar" la borra (se puede deshacer). El panel Contenido muestra solo lo de la diapositiva que estás viendo.</li>
         <li><b>Exportar PNG:</b> un flyer baja como una imagen PNG. Un carrusel baja como un .zip con un PNG por diapositiva, numerados en orden para subirlos a Instagram.</li>
@@ -357,12 +362,12 @@ function textAt(x,y){const tx=textEls();for(const el of document.elementsFromPoi
 function editAt(x,y){const el=textAt(x,y);if(!el)return false;if(S.mode!=='texto')setMode('texto');el.setAttribute('contenteditable','true');el.focus();const r=document.createRange();r.selectNodeContents(el);const sel=getSelection();sel.removeAllRanges();sel.addRange(r);return true}
 vp.addEventListener('dblclick',e=>{if(S.mode!=='mover')return;e.preventDefault();if(!editAt(e.clientX,e.clientY))toast('No hay un texto editable en ese punto')});
 let drag=null;
-vp.addEventListener('pointermove',e=>{if(S.mode!=='mover')return;if(drag){const dx=(e.clientX-drag.x)/scale,dy=(e.clientY-drag.y)/scale;drag.el.style.translate=Math.round(drag.tx+dx)+'px '+Math.round(drag.ty+dy)+'px';updateBox();return}clearHov();const el=pickMovable(e.clientX,e.clientY);if(el)el.classList.add('ed-hov')});
+vp.addEventListener('pointermove',e=>{if(S.mode!=='mover')return;if(drag){const dx=(e.clientX-drag.x)/scale,dy=(e.clientY-drag.y)/scale;drag.el.style.translate=Math.round(drag.tx+dx)+'px '+Math.round(drag.ty+dy)+'px';snapCenter(drag.el,true);updateBox();return}clearHov();const el=pickMovable(e.clientX,e.clientY);if(el)el.classList.add('ed-hov')});
 vp.addEventListener('pointerdown',e=>{if(S.mode!=='mover')return;const sel=S.live[S.sel];let el=null;
   if(sel&&getComputedStyle(sel).visibility!=='hidden'){const r=sel.getBoundingClientRect();if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)el=sel}
   if(!el){el=pickMovable(e.clientX,e.clientY);if(el)selectLayer(S.live.indexOf(el),true)}
   if(!el){selectLayer(-1,true);return}e.preventDefault();vp.setPointerCapture(e.pointerId);const p=(el.style.translate||'0px 0px').split(' ').map(parseFloat);drag={el,x:e.clientX,y:e.clientY,tx:p[0]||0,ty:p[1]||0}});
-vp.addEventListener('pointerup',()=>{if(!drag)return;const d=drag;drag=null;const i=S.live.indexOf(d.el),c=clean(),el=c.els[i];if(!el)return;const v=d.el.style.translate;if((el.style.translate||'')===v)return;snap();el.style.translate=v;commitClean(c);afterChange(true)});
+vp.addEventListener('pointerup',()=>{hideGuides();if(!drag)return;const d=drag;drag=null;const i=S.live.indexOf(d.el),c=clean(),el=c.els[i];if(!el)return;const v=d.el.style.translate;if((el.style.translate||'')===v)return;snap();el.style.translate=v;commitClean(c);afterChange(true)});
 
 /* ---------- capas ---------- */
 S.sel=-1;let LAYERS=[];
@@ -394,6 +399,18 @@ function renderLayers(){
   const on=S.sel>=0&&LAYERS.includes(S.live[S.sel]);$('#ed-lup').disabled=!on||LAYERS.indexOf(S.live[S.sel])===0;$('#ed-ldown').disabled=!on||LAYERS.indexOf(S.live[S.sel])===LAYERS.length-1;
 }
 let layerRaf=0;function queueLayers(){if(layerRaf)return;layerRaf=requestAnimationFrame(()=>{layerRaf=0;renderLayers()})}
+/* ---------- guías de centro ---------- */
+function hideGuides(){$('#ed-gv').hidden=true;$('#ed-gh').hidden=true}
+function snapCenter(el,snap){
+  const st=$('#ed-stage').getBoundingClientRect(),v=vp.getBoundingClientRect(),r=el.getBoundingClientRect();
+  const cx=st.left+st.width/2,cy=st.top+st.height/2;let dx=cx-(r.left+r.width/2),dy=cy-(r.top+r.height/2);const T=6;
+  const onX=Math.abs(dx)<(snap?T:0.5*scale+0.01),onY=Math.abs(dy)<(snap?T:0.5*scale+0.01);
+  if(snap&&(onX||onY)){const p=(el.style.translate||'0px 0px').split(' ').map(parseFloat);el.style.translate=Math.round((p[0]||0)+(onX?dx/scale:0))+'px '+Math.round((p[1]||0)+(onY?dy/scale:0))+'px'}
+  const gv=$('#ed-gv'),gh=$('#ed-gh');
+  gv.hidden=!onX;gh.hidden=!onY;
+  if(onX){gv.style.left=(cx-v.left)+'px';gv.style.top=(st.top-v.top)+'px';gv.style.height=st.height+'px'}
+  if(onY){gh.style.top=(cy-v.top)+'px';gh.style.left=(st.left-v.left)+'px';gh.style.width=st.width+'px'}
+}
 function applySel(){$$('#ed-stage .ed-sel').forEach(x=>x.classList.remove('ed-sel'));const el=S.live[S.sel];if(el)el.classList.add('ed-sel');updateBox()}
 /* ---------- tamaño (manijas y rueda del mouse) ---------- */
 const getScale=el=>{const v=parseFloat((el.style.scale||'1').split(' ')[0]);return isNaN(v)?1:v};
@@ -429,7 +446,7 @@ $('#ed-llist').addEventListener('dragend',()=>{lyDrag=null;$$('#ed-llist .ed-dra
 $('#ed-llist').addEventListener('drop',e=>{if(lyDrag==null)return;e.preventDefault();const r=e.target.closest('[data-li]'),from=S.live[lyDrag];lyDrag=null;$$('#ed-llist .ed-dragover').forEach(x=>x.classList.remove('ed-dragover'));
   const o=LAYERS.filter(x=>x!==from);const to=r?S.live[+r.dataset.li]:null;const j=to&&to!==from?o.indexOf(to):o.length;if(to===from)return;o.splice(j,0,from);S.sel=S.live.indexOf(from);reorderLayers(o)});
 let nudgeT=null;
-function nudge(dx,dy){const el=S.live[S.sel];if(!el)return;const p=(el.style.translate||'0px 0px').split(' ').map(parseFloat);el.style.translate=Math.round((p[0]||0)+dx)+'px '+Math.round((p[1]||0)+dy)+'px';updateBox();
+function nudge(dx,dy){const el=S.live[S.sel];if(!el)return;const p=(el.style.translate||'0px 0px').split(' ').map(parseFloat);el.style.translate=Math.round((p[0]||0)+dx)+'px '+Math.round((p[1]||0)+dy)+'px';snapCenter(el,false);clearTimeout(nudge.g);nudge.g=setTimeout(hideGuides,900);updateBox();
   clearTimeout(nudgeT);nudgeT=setTimeout(()=>{const c=clean(),ce=c.els[S.sel];if(!ce||ce.style.translate===el.style.translate)return;snap();ce.style.translate=el.style.translate;commitClean(c);afterChange(true)},400)}
 
 /* ---------- barra: duplicar, copiar, pegar, eliminar ---------- */
