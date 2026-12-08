@@ -76,6 +76,7 @@ Debajo de la vista previa está el panel *Capas*, con los textos, imágenes, log
 - La primera capa está adelante y la última, atrás.
 - **Elegir:** tocá una capa. El editor pasa a *Mover* y la marca en celeste. También podés tocar el elemento en el video.
 - **Mover:** arrastrala en el video, aunque otra capa la tape. Con las flechas del teclado se mueve de a 1 px, con Shift + flechas de a 10 px. Esc la deselecciona.
+- **Tamaño (zoom):** con una capa elegida aparecen cuatro esquinas blancas. Arrastrá una para agrandarla o achicarla desde el centro. También podés usar la rueda del mouse sobre la vista previa, o las teclas `+` y `-`. La tecla `0` la vuelve al 100 %. Sirve, por ejemplo, para hacer zoom a la foto de fondo. Se guarda como `scale` en el HTML.
 - **Adelante o atrás:** arrastrá una capa sobre otra en la lista, o usá los botones *Adelante* y *Atrás*. Se guarda como `z-index` en el HTML y se puede deshacer.
 - Si un elemento está dentro de un bloque que ya tiene su propio orden o una animación de transformación, el cambio de orden puede quedar limitado a ese bloque.
 
