@@ -114,6 +114,18 @@ Para abrirlo:
 
 Queda guardado en el navegador. Para llevarlo a otra computadora o respaldarlo, usá **Guardar .json** y después importá ese archivo donde lo necesites.
 
+## Piezas del calendario para importar
+
+En la carpeta `piezas-para-importar/` están las piezas ya hechas, en formato del editor (`.json`), con un nombre que empieza por el día y la hora: por ejemplo, `07dic-1230-reel-...`.
+
+1. Tocá **Importar** y elegí uno de esos archivos. Podés repetirlo con cada uno.
+2. La pieza aparece en el menú, en **Importados**, y queda guardada en el navegador.
+3. Editala y exportala como siempre: MP4 para reels, PNG para flyers y ZIP para carruseles.
+
+El flyer del 09/12 de las 20:00 ("Centro de servicio autorizado") ya viene incluido en el menú, en *Flyers*.
+
+Para convertir fuentes nuevas, en `herramientas/` están `fuente2json.py` (flyers y carruseles hechos en HTML) e `inline.py` (reels de HyperFrames: deja las fotos dentro del HTML para importarlo).
+
 ## Renderizar con HyperFrames (opcional)
 
 Sirve para sacar un MP4 desde la terminal, por ejemplo para sumar audio o renderizar varios reels.

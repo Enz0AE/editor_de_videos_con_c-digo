@@ -622,7 +622,7 @@ const BRAND_FONTS=['Work Sans','Chivo','JetBrains Mono'];
 function stripBrandFonts(css){return css.replace(/@font-face\s*{[^}]*}/g,b=>BRAND_FONTS.some(f=>b.includes(f))?'':b)}
 function scopeCss(css){
   try{const sh=new CSSStyleSheet();sh.replaceSync(css);
-    const part=x=>{x=x.trim();if(/^#root\b/.test(x))return x;if(/^(html|body|:root)$/.test(x))return '#root';return '#root '+x.replace(/^(html|body)\s+/,'')};
+    const part=x=>{x=x.trim();if(/^#root\b/.test(x)||/^:where\(#root\)/.test(x))return x;if(/^\*(::?[\w-]+)?$/.test(x))return ':where(#root) '+x;if(/^(html|body|:root)$/.test(x))return '#root';return '#root '+x.replace(/^(html|body)\s+/,'')};
     const walk=rules=>[...rules].map(r=>{if(r instanceof CSSStyleRule)return r.selectorText.split(',').map(part).join(', ')+' { '+r.style.cssText+' }';if(r instanceof CSSMediaRule)return '@media '+r.conditionText+' { '+walk(r.cssRules)+' }';return r.cssText}).join('\n');
     return walk(sh.cssRules)}catch(e){return css}
 }
