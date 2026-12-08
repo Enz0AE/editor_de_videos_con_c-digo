@@ -49,6 +49,20 @@ select,input[type=number]{min-height:40px;border-radius:10px;border:1px solid va
 .ed-marks{position:relative;height:6px}
 .ed-marks i{position:absolute;top:0;width:2px;height:6px;background:var(--orange)}
 .ed-modes{display:flex;gap:6px}
+.ed-layers{border-top:1px solid var(--line);padding:8px 14px 10px;display:flex;flex-direction:column;max-height:28vh;min-height:120px}
+.ed-lhead{display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+.ed-lhead .ed-sp{flex:1}
+.ed-lhead button{min-height:32px;font-size:13px;padding:0 10px}
+#ed-llist{list-style:none;margin:0;padding:0;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px;align-content:start}
+.ed-ly{display:flex;align-items:center;gap:8px;padding:3px 8px;border:1px solid var(--line);border-radius:8px;cursor:grab;font-size:13px;background:var(--panel);user-select:none;min-height:36px}
+.ed-ly:hover{border-color:#38bdf899}
+.ed-ly[aria-selected=true]{border-color:var(--ice);background:#38bdf826}
+.ed-ly.ed-dragover{box-shadow:inset 0 3px 0 var(--orange)}
+.ed-ly .ed-th{flex:none;width:34px;height:26px;border-radius:4px;background:#081526;display:grid;place-items:center;font:900 14px Chivo,sans-serif;color:var(--ice);overflow:hidden}
+.ed-ly .ed-th img{width:100%;height:100%;object-fit:contain}
+.ed-ly .ed-k{flex:none;font:500 11px "JetBrains Mono",monospace;color:var(--mute);text-transform:uppercase}
+.ed-ly .ed-n{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ed-stage.ed-mover .ed-sel{outline:4px solid #38bdf8;outline-offset:2px}
 .ed-slnav{display:flex;align-items:center;gap:8px;flex:1 1 auto}
 .ed-slnav[hidden],.ed-static #ed-play,.ed-static .ed-scrub,.ed-static #ed-time,.ed-static #expHtml,.ed-static .ed-dur{display:none}
 .ed-right{display:flex;flex-direction:column;min-height:0}
@@ -123,6 +137,10 @@ textarea.ed-code{width:100%;height:calc(100% - 52px);min-height:320px;resize:non
         <button data-mode="mover" aria-pressed="false">Mover</button>
       </div>
     </div>
+    <div class="ed-layers">
+      <div class="ed-lhead"><b>Capas</b><span class="ed-note" style="margin:0">La primera está adelante y la última atrás. Arrastrá una capa sobre otra para cambiar el orden.</span><span class="ed-sp"></span><button id="ed-lup" title="Traer una capa adelante">Adelante</button><button id="ed-ldown" title="Llevar una capa atrás">Atrás</button></div>
+      <ol id="ed-llist" aria-label="Capas"></ol>
+    </div>
   </section>
   <section class="ed-right">
     <div class="ed-tabs" role="tablist">
@@ -153,6 +171,7 @@ textarea.ed-code{width:100%;height:calc(100% - 52px);min-height:320px;resize:non
         <li><b>Exportar MP4:</b> arma el video cuadro por cuadro (1080 × 1920, 30 fps). Funciona en Chrome o Edge de computadora y tarda unos minutos.</li>
         <li><b>Descargar HTML:</b> baja el reel listo para renderizar con HyperFrames.</li>
         <li><b>Importar:</b> abre un reel, flyer o carrusel desde un archivo <code>.json</code> del editor o un <code>.html</code>. Queda en el menú, en "Importados". En un HTML, cada diapositiva de carrusel es un bloque con <code>data-slide</code>.</li>
+        <li><b>Capas:</b> debajo de la vista previa está la lista de textos, imágenes, logo y formas que se ven en ese momento. La primera está adelante y la última, atrás. Tocá una para elegirla y arrastrala en el video, aunque otra la tape. Cambiá el orden arrastrando las filas o con "Adelante" y "Atrás". Con las flechas del teclado la movés de a 1 px (Shift: 10 px).</li>
         <li><b>Flyers y carruseles:</b> están en el menú de arriba (1080 × 1350). Se editan igual que un reel. En un carrusel, pasá de diapositiva con ‹ › o las flechas del teclado; "Duplicar" copia la diapositiva actual y "Eliminar" la borra (se puede deshacer). El panel Contenido muestra solo lo de la diapositiva que estás viendo.</li>
         <li><b>Exportar PNG:</b> un flyer baja como una imagen PNG. Un carrusel baja como un .zip con un PNG por diapositiva, numerados en orden para subirlos a Instagram.</li>
         <li><b>Guardar .json:</b> baja el proyecto con tus cambios, para respaldarlo o abrirlo en otra computadora con Importar.</li>
@@ -225,6 +244,7 @@ function build(){
   }
   setMode(S.mode,true);
   renderPanel();
+  applySel();renderLayers();
 }
 /* ---------- flyers y carruseles ---------- */
 function applyKind(){
@@ -239,10 +259,10 @@ function showSlide(){
   $('#ed-slnum').textContent=(S.slides.length?S.slide+1:0)+' / '+S.slides.length;
   $('#ed-prev').disabled=S.slide<=0;$('#ed-next').disabled=S.slide>=S.slides.length-1;$('#ed-del').disabled=S.slides.length<=1;
 }
-function goSlide(i){if(!S.slides.length)return;i=Math.max(0,Math.min(i,S.slides.length-1));if(i===S.slide)return;S.slide=i;showSlide();setMode(S.mode,true);renderPanel()}
+function goSlide(i){if(!S.slides.length)return;i=Math.max(0,Math.min(i,S.slides.length-1));if(i===S.slide)return;S.slide=i;S.sel=-1;showSlide();setMode(S.mode,true);renderPanel();applySel();renderLayers()}
 function cleanSlides(c){return [...c.t.content.children].filter(el=>el.hasAttribute('data-slide'))}
-function dupSlide(){const c=clean(),sl=cleanSlides(c),cur=sl[S.slide];if(!cur)return;snap();const cp=cur.cloneNode(true);if(cp.id)cp.id=cp.id+'-copia';cur.after(cp);commitClean(c);S.slide++;afterChange(true);toast('Diapositiva duplicada')}
-function delSlide(){const c=clean(),sl=cleanSlides(c);if(sl.length<=1)return;snap();sl[S.slide].remove();commitClean(c);S.slide=Math.min(S.slide,sl.length-2);afterChange(true);toast('Diapositiva eliminada. Podés deshacerlo.')}
+function dupSlide(){const c=clean(),sl=cleanSlides(c),cur=sl[S.slide];if(!cur)return;snap();const cp=cur.cloneNode(true);if(cp.id)cp.id=cp.id+'-copia';cur.after(cp);commitClean(c);S.slide++;S.sel=-1;afterChange(true);toast('Diapositiva duplicada')}
+function delSlide(){const c=clean(),sl=cleanSlides(c);if(sl.length<=1)return;snap();sl[S.slide].remove();commitClean(c);S.slide=Math.min(S.slide,sl.length-2);S.sel=-1;afterChange(true);toast('Diapositiva eliminada. Podés deshacerlo.')}
 $('#ed-prev').addEventListener('click',()=>goSlide(S.slide-1));
 $('#ed-next').addEventListener('click',()=>goSlide(S.slide+1));
 $('#ed-dup').addEventListener('click',dupSlide);
@@ -253,11 +273,12 @@ function seek(t){
   for(const c of S.clips){const s=+c.dataset.start||0,d=+c.dataset.duration||1e9;c.style.visibility=(t>=s&&t<s+d)?'':'hidden'}
   if(S.tl)S.tl.seek(t,false);
   $('#ed-scrub').value=t;$('#ed-time').textContent=fmt(t)+' / '+fmt(S.src.duration);
+  if(!S.playing)queueLayers();
 }
 let last=0;
 function loop(now){if(!S.playing)return;const dt=(now-last)/1000;last=now;let t=S.t+dt;if(t>=S.src.duration){t=S.src.duration;pause()}seek(t);if(S.playing)requestAnimationFrame(loop)}
 function play(){if(isStatic())return;if(S.mode!=='ver')setMode('ver');if(S.t>=S.src.duration-0.01)seek(0);S.playing=true;$('#ed-play').textContent='❚❚';$('#ed-play').setAttribute('aria-label','Pausa');last=performance.now();requestAnimationFrame(loop)}
-function pause(){S.playing=false;$('#ed-play').textContent='▶';$('#ed-play').setAttribute('aria-label','Reproducir')}
+function pause(){S.playing=false;queueLayers();$('#ed-play').textContent='▶';$('#ed-play').setAttribute('aria-label','Reproducir')}
 
 /* ---------- escala del lienzo ---------- */
 const vp=$('#ed-vp');let scale=1;
@@ -309,7 +330,7 @@ vp.addEventListener('dragleave',e=>{if(!e.relatedTarget||!vp.contains(e.relatedT
 vp.addEventListener('drop',e=>{e.preventDefault();const im=imgAt(e.clientX,e.clientY);clearHov();$('#ed-stage').classList.remove('ed-drop');setHint();if(im)replaceImage(S.live.indexOf(im),e.dataTransfer.files[0]);else toast('Soltala sobre una imagen que se vea en este momento del video')});
 
 /* ---------- modos: ver, editar texto, mover ---------- */
-function setHint(){$('#ed-hint').textContent={ver:'Doble clic en un texto para editarlo · arrastrá una foto sobre una imagen para cambiarla',texto:'Hacé clic en un texto del video y escribí. Enter o Esc para terminar.',mover:'Arrastrá un texto o una imagen para moverlo'}[S.mode]}
+function setHint(){$('#ed-hint').textContent={ver:'Doble clic en un texto para editarlo · arrastrá una foto sobre una imagen para cambiarla',texto:'Hacé clic en un texto del video y escribí. Enter o Esc para terminar.',mover:'Arrastrá un elemento para moverlo, o elegilo en Capas (aunque esté tapado). Flechas: 1 px; Shift + flechas: 10 px.'}[S.mode]}
 function setMode(m,silent){
   S.mode=m;if(m!=='ver')pause();clearHov();
   $$('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));
@@ -327,8 +348,61 @@ vp.addEventListener('dblclick',e=>{if(S.mode!=='ver')return;e.preventDefault();i
 vp.addEventListener('click',e=>{if(S.mode!=='texto')return;if(e.target.closest('[contenteditable=true]'))return;editAt(e.clientX,e.clientY)});
 let drag=null;
 vp.addEventListener('pointermove',e=>{if(S.mode!=='mover')return;if(drag){const dx=(e.clientX-drag.x)/scale,dy=(e.clientY-drag.y)/scale;drag.el.style.translate=Math.round(drag.tx+dx)+'px '+Math.round(drag.ty+dy)+'px';return}clearHov();const el=pickMovable(e.clientX,e.clientY);if(el)el.classList.add('ed-hov')});
-vp.addEventListener('pointerdown',e=>{if(S.mode!=='mover')return;const el=pickMovable(e.clientX,e.clientY);if(!el)return;e.preventDefault();vp.setPointerCapture(e.pointerId);const p=(el.style.translate||'0px 0px').split(' ').map(parseFloat);drag={el,x:e.clientX,y:e.clientY,tx:p[0]||0,ty:p[1]||0}});
+vp.addEventListener('pointerdown',e=>{if(S.mode!=='mover')return;const sel=S.live[S.sel];let el=null;
+  if(sel&&getComputedStyle(sel).visibility!=='hidden'){const r=sel.getBoundingClientRect();if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)el=sel}
+  if(!el){el=pickMovable(e.clientX,e.clientY);if(el)selectLayer(S.live.indexOf(el),true)}
+  if(!el){selectLayer(-1,true);return}e.preventDefault();vp.setPointerCapture(e.pointerId);const p=(el.style.translate||'0px 0px').split(' ').map(parseFloat);drag={el,x:e.clientX,y:e.clientY,tx:p[0]||0,ty:p[1]||0}});
 vp.addEventListener('pointerup',()=>{if(!drag)return;const d=drag;drag=null;const i=S.live.indexOf(d.el),c=clean(),el=c.els[i];if(!el)return;const v=d.el.style.translate;if((el.style.translate||'')===v)return;snap();el.style.translate=v;commitClean(c);afterChange(true)});
+
+/* ---------- capas ---------- */
+S.sel=-1;let LAYERS=[];
+const layerScope=()=>S.slides.length?S.slides[S.slide]:S.root;
+function getLayers(){
+  const sc=layerScope();if(!sc)return[];const tx=new Set(textEls()),out=[];
+  for(const el of S.live){
+    if(el===sc||!sc.contains(el))continue;
+    const tag=el.tagName.toLowerCase();
+    if(el.namespaceURI!==XHTML&&tag!=='svg')continue;
+    if(['style','script','br'].includes(tag))continue;
+    let p=el.parentElement,inTxt=false;while(p&&p!==sc){if(tx.has(p)){inTxt=true;break}p=p.parentElement}if(inTxt)continue;
+    if(!(tag==='img'||tag==='svg'||tx.has(el)||el.children.length===0))continue;
+    const cs=getComputedStyle(el);if(cs.visibility==='hidden'||cs.display==='none')continue;
+    const r=el.getBoundingClientRect();if(r.width<2||r.height<2)continue;
+    out.push(el);
+  }
+  const z=el=>{const v=parseInt(getComputedStyle(el).zIndex);return isNaN(v)?0:v};
+  return out.map((el,i)=>({el,i,z:z(el),t:tx.has(el)})).sort((a,b)=>b.z-a.z||b.i-a.i);
+}
+function layerInfo(o){const el=o.el,tag=el.tagName.toLowerCase();
+  if(tag==='img'){const s=((el.getAttribute('src')||'')+' '+(el.alt||'')+' '+(el.id||'')+' '+el.className).toLowerCase();const logo=/logo|isotipo/.test(s);return{k:logo?'Logo':'Imagen',n:el.id||el.alt||(logo?'Logo':'Imagen'),th:'<img alt="" src="'+esc(el.src)+'">'}}
+  if(o.t){const t=(el.innerText||el.textContent).replace(/\s+/g,' ').trim();return{k:'Texto',n:t.slice(0,40)||el.id||'Texto',th:'T'}}
+  const cls=typeof el.className==='string'?el.className.split(' ').filter(c=>!c.startsWith('ed-'))[0]:'';return{k:'Forma',n:el.id||cls||tag,th:'■'}}
+function renderLayers(){
+  if(!S.root)return;const L=getLayers();LAYERS=L.map(o=>o.el);
+  $('#ed-llist').innerHTML=L.length?L.map(o=>{const i=S.live.indexOf(o.el),f=layerInfo(o);return '<li class="ed-ly" draggable="true" data-li="'+i+'" aria-selected="'+(i===S.sel)+'"><span class="ed-th">'+f.th+'</span><span class="ed-k">'+f.k+'</span><span class="ed-n">'+esc(f.n)+'</span></li>'}).join(''):'<li class="ed-note">No hay capas visibles en este momento.</li>';
+  const on=S.sel>=0&&LAYERS.includes(S.live[S.sel]);$('#ed-lup').disabled=!on||LAYERS.indexOf(S.live[S.sel])===0;$('#ed-ldown').disabled=!on||LAYERS.indexOf(S.live[S.sel])===LAYERS.length-1;
+}
+let layerRaf=0;function queueLayers(){if(layerRaf)return;layerRaf=requestAnimationFrame(()=>{layerRaf=0;renderLayers()})}
+function applySel(){$$('#ed-stage .ed-sel').forEach(x=>x.classList.remove('ed-sel'));const el=S.live[S.sel];if(el)el.classList.add('ed-sel')}
+function selectLayer(i,fromStage){S.sel=i;if(i>=0&&S.mode!=='mover'&&!fromStage)setMode('mover');applySel();renderLayers();const row=$('#ed-llist [aria-selected=true]');if(row)row.scrollIntoView({block:'nearest'})}
+function reorderLayers(order){
+  const c=clean(),n=order.length;snap();
+  order.forEach((el,k)=>{const ce=c.els[S.live.indexOf(el)];if(!ce)return;ce.style.zIndex=String(n-k);if(getComputedStyle(el).position==='static')ce.style.position='relative'});
+  commitClean(c);afterChange(true);
+}
+function moveSel(d){const el=S.live[S.sel],k=LAYERS.indexOf(el),j=k+d;if(k<0||j<0||j>=LAYERS.length)return;const o=[...LAYERS];o.splice(k,1);o.splice(j,0,el);reorderLayers(o)}
+$('#ed-lup').addEventListener('click',()=>moveSel(-1));
+$('#ed-ldown').addEventListener('click',()=>moveSel(1));
+$('#ed-llist').addEventListener('click',e=>{const r=e.target.closest('[data-li]');if(r)selectLayer(+r.dataset.li)});
+let lyDrag=null;
+$('#ed-llist').addEventListener('dragstart',e=>{const r=e.target.closest('[data-li]');if(!r)return;lyDrag=+r.dataset.li;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain','capa')});
+$('#ed-llist').addEventListener('dragover',e=>{if(lyDrag==null)return;const r=e.target.closest('[data-li]');e.preventDefault();$$('#ed-llist .ed-dragover').forEach(x=>x.classList.remove('ed-dragover'));if(r)r.classList.add('ed-dragover')});
+$('#ed-llist').addEventListener('dragend',()=>{lyDrag=null;$$('#ed-llist .ed-dragover').forEach(x=>x.classList.remove('ed-dragover'))});
+$('#ed-llist').addEventListener('drop',e=>{if(lyDrag==null)return;e.preventDefault();const r=e.target.closest('[data-li]'),from=S.live[lyDrag];lyDrag=null;$$('#ed-llist .ed-dragover').forEach(x=>x.classList.remove('ed-dragover'));
+  const o=LAYERS.filter(x=>x!==from);const to=r?S.live[+r.dataset.li]:null;const j=to&&to!==from?o.indexOf(to):o.length;if(to===from)return;o.splice(j,0,from);S.sel=S.live.indexOf(from);reorderLayers(o)});
+let nudgeT=null;
+function nudge(dx,dy){const el=S.live[S.sel];if(!el)return;const p=(el.style.translate||'0px 0px').split(' ').map(parseFloat);el.style.translate=Math.round((p[0]||0)+dx)+'px '+Math.round((p[1]||0)+dy)+'px';
+  clearTimeout(nudgeT);nudgeT=setTimeout(()=>{const c=clean(),ce=c.els[S.sel];if(!ce||ce.style.translate===el.style.translate)return;snap();ce.style.translate=el.style.translate;commitClean(c);afterChange(true)},400)}
 
 /* ---------- código ---------- */
 function fillCode(){$('#c-html').value=S.src.html;$('#c-css').value=S.src.css;$('#c-js').value=S.src.js;$('#ed-dur').value=S.src.duration}
@@ -340,7 +414,7 @@ $$('[data-tab]').forEach(b=>b.addEventListener('click',()=>{$$('[data-tab]').for
 
 /* ---------- plantillas ---------- */
 async function loadTpl(id){
-  pause();S.id=id;S.hist=[];S.fut=[];S.t=0;S.slide=0;
+  pause();S.id=id;S.hist=[];S.fut=[];S.t=0;S.slide=0;S.sel=-1;
   const saved=await dbGet('proj:'+id);
   S.src=saved&&saved.html!=null?saved:clone(S.orig[id]);
   S.src.kind=S.src.kind||S.orig[id].kind||'video';
@@ -355,7 +429,10 @@ $('#ed-reset').addEventListener('click',()=>{const b=$('#ed-reset');if(Date.now(
 $('#ed-undo').addEventListener('click',undo);$('#ed-redo').addEventListener('click',redo);
 $('#ed-play').addEventListener('click',()=>S.playing?pause():play());
 $('#ed-scrub').addEventListener('input',e=>{pause();seek(+e.target.value)});
-document.addEventListener('keydown',e=>{const tg=e.target;if(tg.closest('textarea,input,select,[contenteditable=true]'))return;if(isStatic()&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){e.preventDefault();goSlide(S.slide+(e.key==='ArrowRight'?1:-1))}else if(e.key===' '){e.preventDefault();S.playing?pause():play()}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo()}});
+document.addEventListener('keydown',e=>{const tg=e.target;if(tg.closest('textarea,input,select,[contenteditable=true]'))return;const ar={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+  if(S.mode==='mover'&&S.sel>=0&&ar){e.preventDefault();const k=e.shiftKey?10:1;nudge(ar[0]*k,ar[1]*k);return}
+  if(S.mode==='mover'&&e.key==='Escape'&&S.sel>=0){selectLayer(-1,true);return}
+  if(isStatic()&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){e.preventDefault();goSlide(S.slide+(e.key==='ArrowRight'?1:-1))}else if(e.key===' '){e.preventDefault();S.playing?pause():play()}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo()}});
 
 /* ---------- exportar ---------- */
 const toDataURL=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);r.readAsDataURL(b)});

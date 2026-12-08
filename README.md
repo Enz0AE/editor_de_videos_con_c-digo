@@ -5,6 +5,7 @@ Editor básico para reels verticales (1080 × 1920), flyers y carruseles (1080 �
 - cambiar fotos arrastrándolas sobre el video;
 - editar textos con doble clic sobre la vista previa;
 - mover elementos;
+- ordenar y mover textos, imágenes y logo desde el panel de *Capas*;
 - tocar el código (HTML, CSS y animación GSAP);
 - exportar el reel como **MP4** o como **HTML** para HyperFrames;
 - exportar un flyer como **PNG** y un carrusel como **ZIP** con un PNG por diapositiva.
@@ -67,6 +68,16 @@ Después abrí `http://localhost:8080` en Chrome o Edge.
 7. **Exportá.**
    - *Exportar MP4* arma el video cuadro por cuadro, a 30 fps. Un reel de 16 s tarda alrededor de 1 minuto. El archivo se descarga solo.
    - *Descargar HTML* baja el reel en un solo archivo, con fotos y fuentes incluidas, listo para HyperFrames.
+
+## Capas
+
+Debajo de la vista previa está el panel *Capas*, con los textos, imágenes, logo y formas que se ven en ese momento (en un reel, los de ese segundo; en un carrusel, los de esa diapositiva).
+
+- La primera capa está adelante y la última, atrás.
+- **Elegir:** tocá una capa. El editor pasa a *Mover* y la marca en celeste. También podés tocar el elemento en el video.
+- **Mover:** arrastrala en el video, aunque otra capa la tape. Con las flechas del teclado se mueve de a 1 px, con Shift + flechas de a 10 px. Esc la deselecciona.
+- **Adelante o atrás:** arrastrá una capa sobre otra en la lista, o usá los botones *Adelante* y *Atrás*. Se guarda como `z-index` en el HTML y se puede deshacer.
+- Si un elemento está dentro de un bloque que ya tiene su propio orden o una animación de transformación, el cambio de orden puede quedar limitado a ese bloque.
 
 ## Flyers y carruseles
 
